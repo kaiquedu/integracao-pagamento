@@ -5,11 +5,15 @@ from fastapi import Depends, FastAPI
 
 from app.api.docs import error_doc
 from app.api.error_handlers import register_error_handlers
+from app.api.middleware import request_context_middleware
 from app.api.routes import health, orders, payments, products, webhooks
 from app.api.security import require_api_key
 from app.config import get_settings
 from app.database import engine
 from app.gateways.asaas.client import AsaasGateway, build_asaas_http_client
+from app.logging_config import configure_logging
+
+configure_logging(get_settings().log_level)
 
 
 @asynccontextmanager
@@ -67,6 +71,7 @@ PROTECTED = {
 }
 
 register_error_handlers(app)
+app.middleware("http")(request_context_middleware)
 app.include_router(health.router)
 app.include_router(products.router, **PROTECTED)
 app.include_router(orders.router, **PROTECTED)
