@@ -345,18 +345,24 @@ async def test_concurrent_requests_with_same_key_create_one_charge(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
     routes = mock_asaas_success(asaas)
+    # Se uma requisição repetida travar o pagamento antes da original, ela o trata como
+    # retomada e procura a cobrança no Asaas antes de criar.
+    asaas.get("/payments").respond(200, json={"data": []})
     order = await create_order(client)
 
     responses = await asyncio.gather(
         *(post_payment(client, order["id"], key="chave-1") for _ in range(5))
     )
 
-    statuses = sorted(response.status_code for response in responses)
-    assert statuses.count(201) == 1
-    assert set(statuses) <= {200, 201, 409}
+    # A ordem de execução varia entre máquinas; o que não pode variar é existir uma única
+    # cobrança e um único pagamento. Quem não fez o trabalho recebe 200 ou 409.
+    statuses = [response.status_code for response in responses]
+    assert set(statuses) <= {200, 201, 409}, statuses
+    assert any(status in (200, 201) for status in statuses)
     assert routes["charge"].call_count == 1
     async with session_factory() as session:
-        assert len((await session.scalars(select(Payment))).all()) == 1
+        payment = (await session.scalars(select(Payment))).one()
+    assert payment.gateway_payment_id == "pay_1"
 
 
 async def test_replay_of_failed_payment_does_not_call_gateway_again(
