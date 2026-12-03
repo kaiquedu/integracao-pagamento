@@ -266,6 +266,8 @@ async def test_api_key_and_personal_data_never_logged(
             )
         )
 
+    # Garante que houve log; sem isso a checagem abaixo passaria mesmo com logs desligados.
+    assert any(record.name == "app.gateways.asaas.client" for record in caplog.records)
     logged = " ".join(f"{record.getMessage()} {record.__dict__}" for record in caplog.records)
     for sensitive in (FAKE_API_KEY, "12345678909", "ana@example.com"):
         assert sensitive not in logged
