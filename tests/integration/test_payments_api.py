@@ -1,3 +1,4 @@
+import asyncio
 import json
 import uuid
 
@@ -336,6 +337,66 @@ async def test_payment_locked_by_other_request_returns_409(
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "PAYMENT_IN_PROGRESS"
+
+
+async def test_concurrent_requests_with_same_key_create_one_charge(
+    client: httpx.AsyncClient,
+    asaas: respx.MockRouter,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    routes = mock_asaas_success(asaas)
+    order = await create_order(client)
+
+    responses = await asyncio.gather(
+        *(post_payment(client, order["id"], key="chave-1") for _ in range(5))
+    )
+
+    statuses = sorted(response.status_code for response in responses)
+    assert statuses.count(201) == 1
+    assert set(statuses) <= {200, 201, 409}
+    assert routes["charge"].call_count == 1
+    async with session_factory() as session:
+        assert len((await session.scalars(select(Payment))).all()) == 1
+
+
+async def test_replay_of_failed_payment_does_not_call_gateway_again(
+    client: httpx.AsyncClient, asaas: respx.MockRouter
+) -> None:
+    routes = mock_asaas_success(asaas)
+    routes["charge"].respond(400, json={"errors": [{"code": "x", "description": "Recusado."}]})
+    order = await create_order(client)
+    await post_payment(client, order["id"], key="chave-1")
+
+    response = await post_payment(client, order["id"], key="chave-1")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "FAILED"
+    assert routes["charge"].call_count == 1
+
+
+async def test_cancel_unknown_payment_returns_404(client: httpx.AsyncClient) -> None:
+    response = await client.post(f"/payments/{uuid.uuid4()}/cancel")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "PAYMENT_NOT_FOUND"
+
+
+async def test_cancel_after_timeout_without_charge_only_cancels_locally(
+    client: httpx.AsyncClient, asaas: respx.MockRouter
+) -> None:
+    routes = mock_asaas_success(asaas)
+    routes["charge"].mock(side_effect=httpx.ReadTimeout("timeout"))
+    order = await create_order(client)
+    await post_payment(client, order["id"])
+    asaas.get("/payments").respond(200, json={"data": []})
+    delete = asaas.delete(url__regex=r"/payments/.+").respond(200, json={"deleted": True})
+
+    payments = (await client.get(f"/orders/{order['id']}")).json()["payments"]
+    response = await client.post(f"/payments/{payments[0]['id']}/cancel")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "CANCELED"
+    assert not delete.called
 
 
 async def test_cancel_after_timeout_finds_and_cancels_charge(

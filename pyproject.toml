@@ -27,6 +27,18 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "ASYNC"]
 
+[tool.coverage.run]
+source = ["app"]
+branch = true
+# O SQLAlchemy async executa o código dentro de greenlets; sem isso o coverage não
+# enxerga as linhas dos services e mostra uma cobertura menor que a real.
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 90
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
@@ -37,6 +49,7 @@ asyncio_default_fixture_loop_scope = "function"
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",
 ]

@@ -188,6 +188,27 @@ async def test_unexpected_response_raises_gateway_error(
         await gateway.create_charge(charge_request())
 
 
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(400, text="Bad Request"),
+        httpx.Response(400, json=["inesperado"]),
+        httpx.Response(400, json={"errors": "texto"}),
+        httpx.Response(400, json={"errors": ["texto"]}),
+    ],
+    ids=["sem-json", "lista", "errors-texto", "item-texto"],
+)
+async def test_rejection_with_unexpected_error_body_has_empty_details(
+    gateway: AsaasGateway, asaas: respx.MockRouter, response: httpx.Response
+) -> None:
+    asaas.post("/payments").mock(return_value=response)
+
+    with pytest.raises(GatewayRejectedError) as exc_info:
+        await gateway.create_charge(charge_request())
+
+    assert exc_info.value.details == []
+
+
 async def test_find_charge_by_reference(gateway: AsaasGateway, asaas: respx.MockRouter) -> None:
     route = asaas.get("/payments").respond(
         200, json={"data": [{"id": "pay_1", "status": "RECEIVED"}]}
