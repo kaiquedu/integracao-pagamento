@@ -3,14 +3,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.config import get_settings
+from app.api.routes import health
+from app.database import engine
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # Falha na inicialização se faltar alguma variável, em vez de quebrar na primeira requisição.
-    get_settings()
     yield
+    await engine.dispose()
 
 
 app = FastAPI(
@@ -20,7 +20,4 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-
-@app.get("/health", tags=["health"])
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+app.include_router(health.router)
