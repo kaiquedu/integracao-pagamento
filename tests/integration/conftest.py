@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncIterator, Iterator
 
 import httpx
@@ -22,6 +23,7 @@ from app.main import app
 from tests.conftest import ASAAS_TEST_URL, TEST_DATABASE_URL
 
 TABLES = "webhook_events, payments, orders, customers, products"
+API_KEY = os.environ["API_KEY"]
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -66,6 +68,16 @@ async def client(
         app.dependency_overrides[get_session] = override_session
         app.dependency_overrides[get_gateway] = lambda: gateway
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as test_client:
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test", headers={"X-API-Key": API_KEY}
+        ) as test_client:
             yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def anonymous_client(client: httpx.AsyncClient) -> AsyncIterator[httpx.AsyncClient]:
+    # Reaproveita os overrides do client, mas sem o header X-API-Key.
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as test_client:
+        yield test_client

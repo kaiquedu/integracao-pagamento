@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.domain.errors import (
     DomainError,
     IdempotencyKeyReusedError,
+    InvalidApiKeyError,
     InvalidStatusTransitionError,
     InvalidWebhookTokenError,
     NotFoundError,
@@ -21,6 +22,7 @@ from app.gateways.base import GatewayError, GatewayRejectedError, GatewayTimeout
 logger = logging.getLogger(__name__)
 
 DOMAIN_ERROR_STATUS: dict[type[DomainError], int] = {
+    InvalidApiKeyError: 401,
     InvalidWebhookTokenError: 401,
     NotFoundError: 404,
     InvalidStatusTransitionError: 409,

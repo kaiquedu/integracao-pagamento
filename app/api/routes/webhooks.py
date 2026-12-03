@@ -1,4 +1,3 @@
-import hmac
 import logging
 from typing import Annotated
 
@@ -7,6 +6,7 @@ from pydantic import BaseModel
 
 from app.api.dependencies import SessionDep, SettingsDep
 from app.api.docs import MALFORMED_JSON, VALIDATION_ERROR, error_doc
+from app.api.security import tokens_match
 from app.domain.errors import InvalidWebhookTokenError
 from app.gateways.asaas.schemas import AsaasWebhookEvent
 from app.services import webhook_service
@@ -32,10 +32,7 @@ def verify_asaas_token(
         ),
     ] = None,
 ) -> None:
-    expected = settings.asaas_webhook_token.get_secret_value()
-    # compare_digest leva o mesmo tempo acertando ou errando, o que impede descobrir o
-    # token medindo o tempo de resposta.
-    if token is None or not hmac.compare_digest(token.encode(), expected.encode()):
+    if not tokens_match(token, settings.asaas_webhook_token.get_secret_value()):
         logger.warning("webhook com token invalido", extra={"token_present": token is not None})
         raise InvalidWebhookTokenError()
 

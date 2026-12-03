@@ -1,10 +1,12 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
+from app.api.docs import error_doc
 from app.api.error_handlers import register_error_handlers
 from app.api.routes import health, orders, payments, products, webhooks
+from app.api.security import require_api_key
 from app.config import get_settings
 from app.database import engine
 from app.gateways.asaas.client import AsaasGateway, build_asaas_http_client
@@ -25,6 +27,9 @@ API de pagamentos de uma loja de produtos digitais, integrada ao sandbox do Asaa
 
 **Fluxo:** cadastrar produto -> criar pedido -> criar pagamento (PIX ou boleto) -> o Asaas
 avisa pelo webhook quando o pagamento muda de status.
+
+**Autenticação:** envie o header `X-API-Key` (botão **Authorize**). `/health` e o webhook não
+usam essa chave; o webhook valida o token próprio do Asaas.
 
 **Valores** são sempre inteiros em centavos (`4990` = R$ 49,90).
 
@@ -51,9 +56,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+PROTECTED = {
+    "dependencies": [Depends(require_api_key)],
+    "responses": {
+        401: error_doc(
+            "Header X-API-Key ausente ou inválido.",
+            ("UNAUTHORIZED", "Header X-API-Key ausente ou inválido.", None),
+        )
+    },
+}
+
 register_error_handlers(app)
 app.include_router(health.router)
-app.include_router(products.router)
-app.include_router(orders.router)
-app.include_router(payments.router)
+app.include_router(products.router, **PROTECTED)
+app.include_router(orders.router, **PROTECTED)
+app.include_router(payments.router, **PROTECTED)
 app.include_router(webhooks.router)

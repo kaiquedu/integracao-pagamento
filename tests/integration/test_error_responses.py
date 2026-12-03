@@ -6,6 +6,7 @@ import pytest
 
 from app.api.dependencies import get_gateway
 from app.main import app
+from tests.integration.conftest import API_KEY
 from tests.integration.helpers import create_order
 
 
@@ -120,7 +121,9 @@ async def test_unexpected_error_returns_500_without_details(
     # subir direto para o teste.
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
 
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as raw_client:
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", headers={"X-API-Key": API_KEY}
+    ) as raw_client:
         response = await raw_client.post(
             "/payments",
             json={"order_id": order["id"], "method": "PIX"},

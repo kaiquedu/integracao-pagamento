@@ -48,6 +48,13 @@ class PaymentInProgressError(DomainError):
         super().__init__("Outra requisição está processando este pagamento. Tente novamente.")
 
 
+class InvalidApiKeyError(DomainError):
+    code = "UNAUTHORIZED"
+
+    def __init__(self) -> None:
+        super().__init__("Header X-API-Key ausente ou inválido.")
+
+
 class InvalidWebhookTokenError(DomainError):
     code = "INVALID_WEBHOOK_TOKEN"
 

@@ -21,7 +21,17 @@ async def test_create_payment_documents_all_status_codes(client: httpx.AsyncClie
 
     operation = spec["paths"]["/payments"]["post"]
 
-    assert set(operation["responses"]) == {"200", "201", "400", "404", "409", "422", "502", "504"}
+    assert set(operation["responses"]) == {
+        "200",
+        "201",
+        "400",
+        "401",
+        "404",
+        "409",
+        "422",
+        "502",
+        "504",
+    }
     header = next(param for param in operation["parameters"] if param["in"] == "header")
     assert header["name"] == "Idempotency-Key"
     assert header["required"] is True
