@@ -20,10 +20,33 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
+DESCRIPTION = """
+API de pagamentos de uma loja de produtos digitais, integrada ao sandbox do Asaas.
+
+**Fluxo:** cadastrar produto -> criar pedido -> criar pagamento (PIX ou boleto) -> o Asaas
+avisa pelo webhook quando o pagamento muda de status.
+
+**Valores** são sempre inteiros em centavos (`4990` = R$ 49,90).
+
+**Erros** seguem um único formato:
+
+```json
+{"error": {"code": "PAYMENT_NOT_FOUND", "message": "Pagamento não encontrado.", "details": null}}
+```
+"""
+
+TAGS = [
+    {"name": "products", "description": "Catálogo de produtos digitais."},
+    {"name": "orders", "description": "Pedidos de um produto por um cliente."},
+    {"name": "payments", "description": "Pagamentos via PIX ou boleto no Asaas."},
+    {"name": "health", "description": "Verificação de saúde para monitoramento e deploy."},
+]
+
 app = FastAPI(
     title="Integração de Pagamento",
-    description="API de pagamentos de uma loja de produtos digitais, integrada ao Asaas.",
+    description=DESCRIPTION,
     version="0.1.0",
+    openapi_tags=TAGS,
     lifespan=lifespan,
 )
 

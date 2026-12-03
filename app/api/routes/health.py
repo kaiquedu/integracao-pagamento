@@ -1,21 +1,37 @@
 import logging
-from typing import Annotated
+from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import get_session
+from app.api.dependencies import SessionDep
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["health"])
 
 
-@router.get("/health", responses={503: {"description": "Banco de dados indisponível"}})
-async def health(session: Annotated[AsyncSession, Depends(get_session)]) -> JSONResponse:
+class HealthResponse(BaseModel):
+    status: Literal["ok", "unavailable"]
+
+
+@router.get(
+    "/health",
+    summary="Verificar saúde da API",
+    description="Confere se a API está no ar e consegue consultar o banco de dados.",
+    response_model=HealthResponse,
+    responses={
+        503: {
+            "model": HealthResponse,
+            "description": "Banco de dados indisponível.",
+            "content": {"application/json": {"example": {"status": "unavailable"}}},
+        }
+    },
+)
+async def health(session: SessionDep) -> JSONResponse:
     try:
         await session.execute(text("SELECT 1"))
     except (SQLAlchemyError, OSError):

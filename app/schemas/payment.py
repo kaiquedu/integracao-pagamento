@@ -1,35 +1,68 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.payment_method import PaymentMethod
 from app.domain.payment_status import PaymentStatus
 from app.models import Payment
 
+PAYMENT_EXAMPLE = {
+    "id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f8b20",
+    "order_id": "c3d9a1f2-7b6e-4c5d-8a9b-0e1f2a3b4c5d",
+    "method": "PIX",
+    "status": "PENDING",
+    "amount_cents": 4990,
+    "due_date": "2026-12-04",
+    "gateway_payment_id": "pay_0_42wf5bwuuf685i",
+    "invoice_url": "https://sandbox.asaas.com/i/42wf5bwuuf685i",
+    "pix": {
+        "copy_paste": "00020101021226820014br.gov.bcb.pix2560pix-h.asaas.com/qr/cobv/...",
+        "qr_code_image": "iVBORw0KGgoAAAANSUhEUgAA...",
+        "expires_at": "2027-12-05T02:59:59Z",
+    },
+    "failure_reason": None,
+    "paid_at": None,
+    "created_at": "2026-12-03T14:05:00Z",
+    "updated_at": "2026-12-03T14:05:01Z",
+}
+
 
 class PaymentCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"order_id": "c3d9a1f2-7b6e-4c5d-8a9b-0e1f2a3b4c5d", "method": "PIX"}]
+        }
+    )
+
     order_id: uuid.UUID
-    method: PaymentMethod
+    method: PaymentMethod = Field(description="PIX ou BOLETO.")
 
 
 class PixData(BaseModel):
-    copy_paste: str
-    qr_code_image: str
+    copy_paste: str = Field(description="Código Pix copia e cola.")
+    qr_code_image: str = Field(description="Imagem PNG do QR Code em base64.")
     expires_at: datetime | None
 
 
 class PaymentResponse(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [PAYMENT_EXAMPLE]})
+
     id: uuid.UUID
     order_id: uuid.UUID
     method: PaymentMethod
-    status: PaymentStatus
-    amount_cents: int
+    status: PaymentStatus = Field(
+        description=(
+            "PENDING -> PAID | FAILED | CANCELED | EXPIRED; EXPIRED -> PAID | CANCELED; "
+            "PAID -> REFUNDED. FAILED, CANCELED e REFUNDED são finais."
+        )
+    )
+    amount_cents: int = Field(description="Valor em centavos.")
     due_date: date
-    gateway_payment_id: str | None
-    invoice_url: str | None
-    pix: PixData | None
-    failure_reason: str | None
+    gateway_payment_id: str | None = Field(description="Id da cobrança no Asaas.")
+    invoice_url: str | None = Field(description="Fatura do Asaas (boleto ou página de pagamento).")
+    pix: PixData | None = Field(description="Preenchido apenas para PIX.")
+    failure_reason: str | None = Field(description="Motivo da recusa quando o status é FAILED.")
     paid_at: datetime | None
     created_at: datetime
     updated_at: datetime
