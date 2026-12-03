@@ -1,0 +1,31 @@
+[project]
+name = "integracao-pagamento"
+version = "0.1.0"
+description = "API de pagamentos integrada ao sandbox do Asaas"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.165.1",
+    "uvicorn[standard]>=0.55.0",
+]
+
+# Mantém o cache dentro do projeto e impede o uv de baixar Python fora dele.
+# O Python 3.12 fica em .python-cache (instalado com UV_PYTHON_INSTALL_DIR).
+[tool.uv]
+cache-dir = ".uv-cache"
+python-downloads = "never"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "ASYNC"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
