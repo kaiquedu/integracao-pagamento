@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.error_handlers import register_error_handlers
-from app.api.routes import health, orders, payments, products
+from app.api.routes import health, orders, payments, products, webhooks
 from app.config import get_settings
 from app.database import engine
 from app.gateways.asaas.client import AsaasGateway, build_asaas_http_client
@@ -39,6 +39,7 @@ TAGS = [
     {"name": "products", "description": "Catálogo de produtos digitais."},
     {"name": "orders", "description": "Pedidos de um produto por um cliente."},
     {"name": "payments", "description": "Pagamentos via PIX ou boleto no Asaas."},
+    {"name": "webhooks", "description": "Notificações enviadas pelo Asaas."},
     {"name": "health", "description": "Verificação de saúde para monitoramento e deploy."},
 ]
 
@@ -55,3 +56,4 @@ app.include_router(health.router)
 app.include_router(products.router)
 app.include_router(orders.router)
 app.include_router(payments.router)
+app.include_router(webhooks.router)

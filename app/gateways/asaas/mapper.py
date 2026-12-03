@@ -24,6 +24,21 @@ CHARGE_STATUS_MAP = {
 }
 
 
+# Eventos fora desta tabela (PAYMENT_CREATED, PAYMENT_UPDATED, chargeback etc.) são
+# registrados, mas não mudam o status.
+WEBHOOK_EVENT_STATUS_MAP = {
+    "PAYMENT_CONFIRMED": PaymentStatus.PAID,
+    "PAYMENT_RECEIVED": PaymentStatus.PAID,
+    "PAYMENT_OVERDUE": PaymentStatus.EXPIRED,
+    "PAYMENT_DELETED": PaymentStatus.CANCELED,
+    "PAYMENT_REFUNDED": PaymentStatus.REFUNDED,
+}
+
+
+def map_webhook_event(event_type: str) -> PaymentStatus | None:
+    return WEBHOOK_EVENT_STATUS_MAP.get(event_type)
+
+
 def cents_to_reais(amount_cents: int) -> Decimal:
     return Decimal(amount_cents) / 100
 

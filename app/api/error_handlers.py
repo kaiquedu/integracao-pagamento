@@ -10,6 +10,7 @@ from app.domain.errors import (
     DomainError,
     IdempotencyKeyReusedError,
     InvalidStatusTransitionError,
+    InvalidWebhookTokenError,
     NotFoundError,
     OrderAlreadyHasActivePaymentError,
     PaymentInProgressError,
@@ -20,6 +21,7 @@ from app.gateways.base import GatewayError, GatewayRejectedError, GatewayTimeout
 logger = logging.getLogger(__name__)
 
 DOMAIN_ERROR_STATUS: dict[type[DomainError], int] = {
+    InvalidWebhookTokenError: 401,
     NotFoundError: 404,
     InvalidStatusTransitionError: 409,
     ProductInactiveError: 409,
