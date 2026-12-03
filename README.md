@@ -164,8 +164,8 @@ docker compose up --build --force-recreate -d api   # recria a API após mudar o
 docker compose down                                 # para tudo (os dados ficam no volume)
 ```
 
-O Postgres fica exposto na porta **5433** do host, para não conflitar com outro Postgres
-na 5432.
+O Postgres fica na porta **5433** do host, para não conflitar com outro Postgres na 5432.
+As portas do banco e da API ficam publicadas só em `127.0.0.1`, e não na rede local.
 
 ### Sem Docker
 
@@ -191,7 +191,7 @@ Todas são lidas do ambiente ou do arquivo `.env`, que está no `.gitignore`. O
 | Variável | Obrigatória | Descrição |
 |---|---|---|
 | `DATABASE_URL` | sim | Conexão com o Postgres, com o driver `postgresql+asyncpg://` |
-| `API_KEY` | sim | Chave que os clientes enviam no header `X-API-Key`. Mínimo de 16 caracteres |
+| `API_KEY` | sim | Chave que os clientes enviam no header `X-API-Key`. Mínimo de 32 caracteres |
 | `ASAAS_API_KEY` | sim | Chave do sandbox (começa com `$aact_hmlg_`). **Use aspas simples**: sem elas o Docker Compose interpreta o `$` como variável |
 | `ASAAS_WEBHOOK_TOKEN` | sim | Mesmo valor do "Auth Token" do webhook no painel do Asaas. De 32 a 255 caracteres |
 | `ASAAS_BASE_URL` | não | Padrão: `https://api-sandbox.asaas.com/v3` |
@@ -273,7 +273,7 @@ informando o token no header `asaas-access-token`.
 
 ```bash
 docker compose up -d db     # os testes usam o banco payments_test, criado automaticamente
-uv run pytest               # 257 testes
+uv run pytest               # 272 testes
 uv run pytest --cov         # com relatório de cobertura (mínimo exigido: 90%)
 uv run ruff check . && uv run ruff format --check .
 ```
@@ -329,6 +329,7 @@ Todos os erros seguem o mesmo formato:
 | 401 | `X-API-Key` ou token do webhook ausente/inválido |
 | 404 | Recurso não encontrado |
 | 409 | Transição de status inválida, pedido com pagamento ativo, produto inativo ou pagamento sendo processado por outra requisição |
+| 413 | Body maior que 1 MB |
 | 422 | Dados inválidos, `Idempotency-Key` reutilizada com outro corpo ou cobrança recusada pelo Asaas |
 | 502 | Asaas fora do ar, erro 5xx ou resposta inesperada |
 | 504 | Asaas não respondeu dentro do tempo limite |

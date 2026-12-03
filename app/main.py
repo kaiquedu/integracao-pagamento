@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI
 
 from app.api.docs import error_doc
 from app.api.error_handlers import register_error_handlers
-from app.api.middleware import request_context_middleware
+from app.api.middleware import request_context_middleware, security_headers_middleware
 from app.api.routes import health, orders, payments, products, webhooks
 from app.api.security import require_api_key
 from app.config import get_settings
@@ -44,6 +44,10 @@ usam essa chave; o webhook valida o token próprio do Asaas.
 ```
 """
 
+# O maior body legítimo é o webhook do Asaas, com poucos KB. Sem limite, a API leria
+# bodies de qualquer tamanho para a memória antes mesmo de checar a autenticação.
+MAX_BODY_SIZE = 1024 * 1024
+
 TAGS = [
     {"name": "products", "description": "Catálogo de produtos digitais."},
     {"name": "orders", "description": "Pedidos de um produto por um cliente."},
@@ -57,6 +61,7 @@ app = FastAPI(
     description=DESCRIPTION,
     version="0.1.0",
     openapi_tags=TAGS,
+    max_body_size=MAX_BODY_SIZE,
     lifespan=lifespan,
 )
 
@@ -72,6 +77,7 @@ PROTECTED = {
 
 register_error_handlers(app)
 app.middleware("http")(request_context_middleware)
+app.middleware("http")(security_headers_middleware)
 app.include_router(health.router)
 app.include_router(products.router, **PROTECTED)
 app.include_router(orders.router, **PROTECTED)

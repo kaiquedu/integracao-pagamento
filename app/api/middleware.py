@@ -14,6 +14,12 @@ logger = logging.getLogger("app.access")
 # para não deixar texto arbitrário entrar nos logs.
 VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
+
 
 async def request_context_middleware(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -43,3 +49,11 @@ async def request_context_middleware(
                 "duration_ms": round((time.perf_counter() - started) * 1000),
             },
         )
+
+
+async def security_headers_middleware(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    return response

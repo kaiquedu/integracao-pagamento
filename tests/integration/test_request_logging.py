@@ -3,6 +3,8 @@ import logging
 import httpx
 import pytest
 
+from tests.integration.conftest import API_KEY
+
 
 def access_logs(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     return [record for record in caplog.records if record.name == "app.access"]
@@ -46,7 +48,7 @@ async def test_access_log_has_request_data_without_query_or_headers(
     assert isinstance(record.duration_ms, int)
     logged = str(record.__dict__)
     assert "ana@example.com" not in logged
-    assert "test-api-key" not in logged
+    assert API_KEY not in logged
 
 
 async def test_access_log_records_errors(

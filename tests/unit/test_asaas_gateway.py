@@ -29,7 +29,7 @@ def settings() -> Settings:
     return Settings(
         _env_file=None,
         database_url="postgresql+asyncpg://unused",
-        api_key="a" * 16,
+        api_key="a" * 32,
         asaas_base_url=BASE_URL,
         asaas_api_key=FAKE_API_KEY,
         asaas_webhook_token="t" * 32,

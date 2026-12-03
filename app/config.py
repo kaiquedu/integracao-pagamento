@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     database_url: str
-    api_key: SecretStr = Field(min_length=16)
+    api_key: SecretStr = Field(min_length=32)
 
     asaas_base_url: str = "https://api-sandbox.asaas.com/v3"
     asaas_api_key: SecretStr

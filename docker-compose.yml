@@ -6,7 +6,8 @@ services:
       # Dentro do compose o banco é acessado pelo nome do serviço, não por localhost.
       DATABASE_URL: postgresql+asyncpg://payments:payments@db:5432/payments
     ports:
-      - "8000:8000"
+      # 127.0.0.1: só esta máquina acessa; sem isso a porta fica aberta para a rede local.
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -20,7 +21,7 @@ services:
       POSTGRES_DB: payments
     ports:
       # 5433 no host para não conflitar com outro Postgres rodando na 5432.
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro

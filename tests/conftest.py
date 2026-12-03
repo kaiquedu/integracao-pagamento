@@ -11,7 +11,7 @@ ASAAS_TEST_URL = "https://asaas.test/v3"
 os.environ.update(
     {
         "DATABASE_URL": TEST_DATABASE_URL,
-        "API_KEY": "test-api-key-not-secret",
+        "API_KEY": "chave-falsa-da-api-para-testes-0123456789",
         "ASAAS_BASE_URL": ASAAS_TEST_URL,
         "ASAAS_API_KEY": "$aact_hmlg_chave_falsa_para_teste",
         "ASAAS_WEBHOOK_TOKEN": "token-falso-do-webhook-para-testes-0123456789",
