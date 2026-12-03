@@ -252,9 +252,19 @@ ngrok http 8000
     -H "User-Agent: integracao-pagamento"
   ```
 
-**4. Conferir**: o Asaas envia `PAYMENT_CONFIRMED` ou `PAYMENT_RECEIVED`, e
-`GET /payments/{id}` passa a mostrar `PAID`. Nos logs aparece a linha
-`"message": "webhook processado"`.
+**4. Conferir**: em poucos segundos o Asaas envia o evento, e `GET /payments/{id}` passa a
+mostrar `PAID`. Nos logs aparece a linha `"message": "webhook processado"`. O painel do
+ngrok (http://127.0.0.1:4040) mostra cada requisição recebida.
+
+Resultado de um teste real com PIX no sandbox:
+
+| Evento recebido | Resultado |
+|---|---|
+| `PAYMENT_CREATED` | ignorado (não muda o status) |
+| `PAYMENT_RECEIVED` | `PENDING` -> `PAID`, cerca de 4 s depois da confirmação |
+
+No PIX o Asaas envia direto `PAYMENT_RECEIVED`. `PAYMENT_CONFIRMED` (pago, mas com saldo
+ainda não liberado) aparece em outros meios, como cartão; os dois viram `PAID`.
 
 Para testar o webhook sem o Asaas, dá para chamar `POST /webhooks/asaas` pelo Swagger
 informando o token no header `asaas-access-token`.
@@ -347,7 +357,12 @@ Todos os erros seguem o mesmo formato:
 
 ## Limitações conhecidas
 
-- `paid_at` registra quando o webhook foi recebido, não a hora exata do pagamento no Asaas.
+- `paid_at` registra quando o webhook foi recebido. O Asaas informa o pagamento só como data
+  (`paymentDate: "2026-12-03"`), sem hora, então esse é o horário mais preciso disponível.
+- Um evento que chegue enquanto o `POST /payments` ainda está em andamento (antes de o id da
+  cobrança ser gravado) é registrado como ignorado. No teste real, o `PAYMENT_CREATED`
+  chegou nessa janela de cerca de 1 s. Para um pagamento isso não acontece na prática, porque
+  quem paga precisa do QR Code ou do boleto, que só saem na resposta.
 - Não há listagem de pagamentos com filtros e paginação, nem estorno pela API.
 - Cartão de crédito não é suportado, para não lidar com dados de cartão.
 - Um pagamento que ficou `PENDING` por timeout só é retomado quando o cliente repete a
