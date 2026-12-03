@@ -16,6 +16,10 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    # Traz valores gerados pelo banco (created_at, updated_at) via RETURNING no próprio
+    # INSERT/UPDATE. Sem isso, ler updated_at depois de um commit faria uma query escondida,
+    # o que não funciona em modo async.
+    __mapper_args__ = {"eager_defaults": True}
 
 
 class IdMixin:
