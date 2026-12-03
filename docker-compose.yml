@@ -1,4 +1,16 @@
 services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      # Dentro do compose o banco é acessado pelo nome do serviço, não por localhost.
+      DATABASE_URL: postgresql+asyncpg://payments:payments@db:5432/payments
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgres:16-alpine
     environment:

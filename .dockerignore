@@ -1,0 +1,15 @@
+# Segredos nunca entram na imagem; as variáveis vêm do ambiente.
+.env
+.env.*
+
+.git
+.github
+.venv
+.python-cache
+.uv-cache
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+**/__pycache__
+tests
