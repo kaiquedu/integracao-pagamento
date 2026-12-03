@@ -23,7 +23,7 @@ async def test_list_products(client: httpx.AsyncClient) -> None:
     response = await client.get("/products")
 
     assert response.status_code == 200
-    assert len(response.json()) == 2
+    assert len(response.json()["items"]) == 2
 
 
 @pytest.mark.parametrize(

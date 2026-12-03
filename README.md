@@ -273,7 +273,7 @@ informando o token no header `asaas-access-token`.
 
 ```bash
 docker compose up -d db     # os testes usam o banco payments_test, criado automaticamente
-uv run pytest               # 240 testes
+uv run pytest               # 257 testes
 uv run pytest --cov         # com relatório de cobertura (mínimo exigido: 90%)
 uv run ruff check . && uv run ruff format --check .
 ```
@@ -297,13 +297,19 @@ e pull request, sem usar nenhum segredo.
 |---|---|---|---|
 | `GET` | `/health` | não | 200 (503 se o banco estiver fora) |
 | `POST` | `/products` | `X-API-Key` | 201 |
-| `GET` | `/products`, `/products/{id}` | `X-API-Key` | 200 |
+| `GET` | `/products?page=&page_size=`, `/products/{id}` | `X-API-Key` | 200 |
 | `POST` | `/orders` | `X-API-Key` | 201 |
 | `GET` | `/orders/{id}` | `X-API-Key` | 200 |
 | `POST` | `/payments` | `X-API-Key` + `Idempotency-Key` | 201 (200 em repetição) |
+| `GET` | `/payments?status=&created_from=&created_to=&page=&page_size=` | `X-API-Key` | 200 |
 | `GET` | `/payments/{id}` | `X-API-Key` | 200 |
 | `POST` | `/payments/{id}/cancel` | `X-API-Key` | 200 |
 | `POST` | `/webhooks/asaas` | `asaas-access-token` | 200 |
+
+As listagens são paginadas (`page` começa em 1, `page_size` vai até 100) e devolvem
+`{ "items", "page", "page_size", "total", "total_pages" }`. Pagamentos vêm do mais novo ao
+mais antigo e aceitam `status` repetido (`?status=PAID&status=PENDING`) e período de criação
+com fuso explícito (`created_from=2026-12-01T00:00:00-03:00`, `created_to` exclusivo).
 
 Todos os erros seguem o mesmo formato:
 
@@ -363,7 +369,7 @@ Todos os erros seguem o mesmo formato:
   cobrança ser gravado) é registrado como ignorado. No teste real, o `PAYMENT_CREATED`
   chegou nessa janela de cerca de 1 s. Para um pagamento isso não acontece na prática, porque
   quem paga precisa do QR Code ou do boleto, que só saem na resposta.
-- Não há listagem de pagamentos com filtros e paginação, nem estorno pela API.
+- Não há estorno pela API; o status `REFUNDED` só chega pelo webhook.
 - Cartão de crédito não é suportado, para não lidar com dados de cartão.
 - Um pagamento que ficou `PENDING` por timeout só é retomado quando o cliente repete a
   requisição; não há um processo em segundo plano que reconcilie com o Asaas.

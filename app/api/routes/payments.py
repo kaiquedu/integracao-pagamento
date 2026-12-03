@@ -1,11 +1,12 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Header, Response, status
+from fastapi import APIRouter, Header, Query, Response, status
 
 from app.api.dependencies import GatewayDep, SessionDep, SettingsDep
 from app.api.docs import GATEWAY_ERRORS, VALIDATION_EXAMPLE, error_doc, not_found
-from app.schemas.payment import PaymentCreate, PaymentResponse
+from app.schemas.pagination import Page
+from app.schemas.payment import PaymentCreate, PaymentFilters, PaymentResponse
 from app.services import payment_service
 
 router = APIRouter(prefix="/payments", tags=["payments"])
@@ -134,6 +135,44 @@ async def create_payment(
         response.status_code = status.HTTP_200_OK
         response.headers["Idempotent-Replayed"] = "true"
     return PaymentResponse.from_model(result.payment)
+
+
+@router.get(
+    "",
+    summary="Listar pagamentos",
+    description=(
+        "Lista paginada, do pagamento mais novo ao mais antigo. Filtros opcionais por status "
+        "e por período de criação. Exemplo: `?status=PAID&status=PENDING"
+        "&created_from=2026-12-01T00:00:00-03:00&page=1&page_size=20`."
+    ),
+    responses={
+        422: error_doc(
+            "Filtro ou paginação inválidos.",
+            (
+                "VALIDATION_ERROR",
+                "Dados de entrada inválidos.",
+                [
+                    {
+                        "field": "",
+                        "message": "created_from deve ser anterior a created_to.",
+                        "type": "value_error",
+                    }
+                ],
+            ),
+        )
+    },
+)
+async def list_payments(
+    filters: Annotated[PaymentFilters, Query()], session: SessionDep
+) -> Page[PaymentResponse]:
+    result = await payment_service.list_payments(session, filters)
+    return Page[PaymentResponse](
+        items=[PaymentResponse.from_model(payment) for payment in result.items],
+        page=result.page,
+        page_size=result.page_size,
+        total=result.total,
+        total_pages=result.total_pages,
+    )
 
 
 @router.get(

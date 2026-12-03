@@ -1,11 +1,12 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.payment_method import PaymentMethod
 from app.domain.payment_status import PaymentStatus
 from app.models import Payment
+from app.schemas.pagination import PageParams
 
 PAYMENT_EXAMPLE = {
     "id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f8b20",
@@ -26,6 +27,26 @@ PAYMENT_EXAMPLE = {
     "created_at": "2026-12-03T14:05:00Z",
     "updated_at": "2026-12-03T14:05:01Z",
 }
+
+
+class PaymentFilters(PageParams):
+    status: list[PaymentStatus] | None = Field(
+        default=None, description="Repita o parâmetro para filtrar por vários status."
+    )
+    created_from: AwareDatetime | None = Field(
+        default=None,
+        description="Criados a partir deste instante, inclusive. Informe o fuso, ex.: "
+        "`2026-12-01T00:00:00-03:00`.",
+    )
+    created_to: AwareDatetime | None = Field(
+        default=None, description="Criados antes deste instante (exclusivo)."
+    )
+
+    @model_validator(mode="after")
+    def check_period(self) -> "PaymentFilters":
+        if self.created_from and self.created_to and self.created_from >= self.created_to:
+            raise ValueError("created_from deve ser anterior a created_to.")
+        return self
 
 
 class PaymentCreate(BaseModel):

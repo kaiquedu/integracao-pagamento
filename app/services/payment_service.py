@@ -25,7 +25,8 @@ from app.gateways.base import (
     PaymentGateway,
 )
 from app.models import Order, Payment
-from app.schemas.payment import PaymentCreate
+from app.schemas.payment import PaymentCreate, PaymentFilters
+from app.services.pagination import PageResult, paginate
 
 # Com um pagamento nesses estados o pedido ainda pode ser pago, então não aceitamos outro.
 ACTIVE_STATUSES = (PaymentStatus.PENDING, PaymentStatus.PAID, PaymentStatus.EXPIRED)
@@ -64,6 +65,19 @@ async def create_payment(
     )
     payment = await _sync_with_gateway(session, gateway, payment_id, is_retry=False)
     return CreatePaymentResult(payment, replayed=False)
+
+
+async def list_payments(session: AsyncSession, filters: PaymentFilters) -> PageResult[Payment]:
+    statement = select(Payment)
+    if filters.status:
+        statement = statement.where(Payment.status.in_(filters.status))
+    if filters.created_from:
+        statement = statement.where(Payment.created_at >= filters.created_from)
+    if filters.created_to:
+        statement = statement.where(Payment.created_at < filters.created_to)
+    # O id desempata pagamentos criados no mesmo instante, para a ordem não mudar entre páginas.
+    statement = statement.order_by(Payment.created_at.desc(), Payment.id.desc())
+    return await paginate(session, statement, filters)
 
 
 async def get_payment(session: AsyncSession, payment_id: uuid.UUID) -> Payment:

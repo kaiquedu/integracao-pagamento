@@ -1,12 +1,13 @@
 import uuid
-from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.errors import NotFoundError
 from app.models import Product
+from app.schemas.pagination import PageParams
 from app.schemas.product import ProductCreate
+from app.services.pagination import PageResult, paginate
 
 
 async def create_product(session: AsyncSession, data: ProductCreate) -> Product:
@@ -17,9 +18,9 @@ async def create_product(session: AsyncSession, data: ProductCreate) -> Product:
     return product
 
 
-async def list_products(session: AsyncSession) -> Sequence[Product]:
-    result = await session.scalars(select(Product).order_by(Product.created_at))
-    return result.all()
+async def list_products(session: AsyncSession, params: PageParams) -> PageResult[Product]:
+    statement = select(Product).order_by(Product.created_at, Product.id)
+    return await paginate(session, statement, params)
 
 
 async def get_product(session: AsyncSession, product_id: uuid.UUID) -> Product:
